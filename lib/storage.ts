@@ -1,6 +1,6 @@
 import { Song } from "@/types/song";
 
-const STORAGE_KEY = "chartstudy_hub_songs_v1";
+export const STORAGE_KEY = "chartstudy_hub_songs_v1";
 
 export const INITIAL_SONGS: Song[] = [
   {

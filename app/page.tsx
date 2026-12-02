@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Search, Plus, Disc3 } from "lucide-react";
 import { Song, GameType, Difficulty, ClearStatus, GAME_LABELS } from "@/types/song";
-import { loadSongs, saveSongs } from "@/lib/storage";
+import { loadSongs, saveSongs, STORAGE_KEY } from "@/lib/storage";
 import SongCard from "@/components/SongCard";
 import SongDetail from "@/components/SongDetail";
 import AddSongModal from "@/components/AddSongModal";
@@ -25,21 +25,8 @@ export default function HomePage() {
   const [bootTotal, setBootTotal] = useState(0);
 
   useEffect(() => {
-    let count = 0;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k) continue;
-        const val = localStorage.getItem(k);
-        if (val && val.startsWith("[")) {
-          const parsed = JSON.parse(val);
-          if (Array.isArray(parsed)) {
-            count = parsed.length;
-            break;
-          }
-        }
-      }
-    } catch {}
+    const val = localStorage.getItem(STORAGE_KEY) || "[]";
+    const count = JSON.parse(val).length;
 
     setBootTotal(count);
     const duration = Math.min(1800, Math.max(400, 350 + count * 12));
