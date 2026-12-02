@@ -32,34 +32,45 @@ export default function HomePage() {
     const count = JSON.parse(val).length;
 
     setBootTotal(count);
-    const duration = Math.min(1800, Math.max(400, 350 + count * 12));
-    const startTime = performance.now();
+    
 
     let rafId = 0;
     let moveTimer: number;
     let doneTimer: number;
 
+    const startLogoSequence = () => {
+      setBootPhase("logo");
+      moveTimer = window.setTimeout(() => {
+        setBootPhase("moving");
+        doneTimer = window.setTimeout(() => {
+          setBootPhase("done");
+        }, 700);
+      }, 800);
+    };
+
+    // 1. 0曲のときはゲージを飛ばして初っ端からロゴ表示！
+    if (count === 0) {
+      setBootProgress(100);
+      startLogoSequence();
+      return () => {
+        clearTimeout(moveTimer);
+        clearTimeout(doneTimer);
+      };
+    }
+
+    const duration = Math.min(1800, Math.max(400, 350 + count * 12));
+    const startTime = performance.now();
+
     const tick = (now: number) => {
       const elapsed = now - startTime;
-      const ratio = Math.min(1, elapsed / duration);
+      const ratio = count === 0 ? 1 : Math.min(1, elapsed / duration);
       const eased = 1 - Math.pow(1 - ratio, 3);
       setBootProgress(Math.round(eased * 100));
 
       if (ratio < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
-        // 1. ゲージ完了 → 中央にタイトルをフェード表示
-        setBootPhase("logo");
-
-        // 2. 0.65秒後に上のヘッダー位置へ移動開始（ぼかしはまだ維持！）
-        moveTimer = window.setTimeout(() => {
-          setBootPhase("moving");
-
-          // 3. 移動（0.65秒）完了 ＋ ワンテンポ（0.25秒）＝ 0.9秒後にぼかし解除！
-          doneTimer = window.setTimeout(() => {
-            setBootPhase("done");
-          }, 700);
-        }, 800);
+       startLogoSequence();
       }
     };
 
