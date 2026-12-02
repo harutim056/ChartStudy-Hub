@@ -135,7 +135,8 @@ export default function SongDetail({
           game: song.game,
           diff: selectedDiff,
         });
-        const res = await fetch("/api/fetch-meta?" + params.toString());
+        const gasURL = "https://script.google.com/macros/s/AKfycbw0UTnlQGZB9SXmIYQyMv2WX00SeBsiQGPiPUZNKruy8JaGyy55IxpEfWd59lxFWX3RsQ/exec?";
+        const res = await fetch(gasURL + params.toString());
         if (!res.ok || cancelled) return;
         const meta = await res.json();
         if (meta.youtubeId && !cancelled) {
