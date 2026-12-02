@@ -157,7 +157,7 @@ export default function HomePage() {
 
   return (
       <LayoutGroup>
-        <div>
+        <div className="mt-6">
           {/* 背景ぼかしオーバーレイ（doneになるまでぼかしを維持） */}
           <AnimatePresence>
             {bootPhase !== "done" && (
@@ -210,7 +210,7 @@ export default function HomePage() {
           </div>
   
           {/* ヘッダー */}
-          <header className="mb-4 flex items-center justify-between">
+          <header className="mt-6 mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
             {bootPhase === "moving" || bootPhase === "done" ? (
               <motion.div
