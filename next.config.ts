@@ -13,8 +13,6 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   allowedDevOrigins : ["192.168.11.20"],
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
