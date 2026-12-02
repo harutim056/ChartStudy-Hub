@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   basePath: "/chartstudy-hub",
   cacheComponents: false,      // 👈 1行目：ここを追加
   partialPrefetching: false,
+  assetPrefix: "/chartstudy-hub/",
   images: {
     unoptimized: true,
   },
