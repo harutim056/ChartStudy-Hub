@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Search, Plus, Disc3 } from "lucide-react";
+import { Search, Plus, Disc3, Settings } from "lucide-react";
 import { Song, GameType, Difficulty, ClearStatus, GAME_LABELS } from "@/types/song";
 import { loadSongs, saveSongs, STORAGE_KEY } from "@/lib/storage";
 import SongCard from "@/components/SongCard";
 import SongDetail from "@/components/SongDetail";
 import AddSongModal from "@/components/AddSongModal";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import BackupModal from "@/components/BackupModal";
 
 
 const STATUS_CYCLE: ClearStatus[] = ["NONE", "CL", "FC", "AP"];
@@ -23,6 +24,8 @@ export default function HomePage() {
   const [bootPhase, setBootPhase] = useState<"loading" | "logo" | "moving" | "done">("loading");
   const [bootProgress, setBootProgress] = useState(0);
   const [bootTotal, setBootTotal] = useState(0);
+
+  const [isBackupOpen, setIsBackupOpen] = useState(false);
 
   useEffect(() => {
     const val = localStorage.getItem(STORAGE_KEY) || "[]";
@@ -218,25 +221,36 @@ export default function HomePage() {
 
 
         {/* ゲーム切り替えタブ (pjsk / hldm) */}
-        <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
-          {(["pjsk", "hldm"] as GameType[]).map((game) => (
-            <button
-              key={game}
-              type="button"
-              onClick={() => {
-                setActiveGame(game);
-                setSelectedSongId(null);
-                setSelectedTags([]);
-              }}
-              className={`rounded-lg px-3 py-1 text-xs font-extrabold uppercase transition ${
-                activeGame === game
-                  ? "bg-cyan-500 text-slate-950 shadow"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {GAME_LABELS[game]}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+            {(["pjsk", "hldm"] as GameType[]).map((game) => (
+              <button
+                key={game}
+                type="button"
+                onClick={() => {
+                  setActiveGame(game);
+                  setSelectedSongId(null);
+                  setSelectedTags([]);
+                }}
+                className={`rounded-lg px-3 py-1 text-xs font-extrabold transition ${
+                  activeGame === game
+                    ? "bg-cyan-500 text-slate-950 shadow"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {GAME_LABELS[game]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsBackupOpen(true)}
+            aria-label="データのバックアップ・復元"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 transition hover:border-slate-700 hover:text-cyan-400 active:scale-95"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
         </div>
       </header>
 
@@ -328,6 +342,14 @@ export default function HomePage() {
             existingTags={availableTags}
             onClose={() => setIsAddOpen(false)}
             onAdd={(newSong) => updateAndSave([newSong].concat(songs))}
+          />
+        )}
+        {isBackupOpen && (
+          <BackupModal
+            key="backup-modal"
+            songs={songs}
+            onClose={() => setIsBackupOpen(false)}
+            onRestore={(restored) => updateAndSave(restored)}
           />
         )}
       </AnimatePresence>
