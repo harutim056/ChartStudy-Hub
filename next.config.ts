@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "export",
   basePath: "/chartstudy-hub",
+  cacheComponents: false,      // 👈 1行目：ここを追加
+  partialPrefetching: false,
   images: {
     unoptimized: true,
   },
