@@ -14,10 +14,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "ChartStudy-hub",
   description: "音ゲー譜面研究・進捗管理ハブ",
-  manifest: "/manifest.json",
+  manifest: "/ChartStudy-Hub/manifest.json",
   icons: {
-    icon: "/icon192.png",
-    apple: "/icon192.png",
+    icon: "/ChartStudy-Hub/icon192.png",
+    apple: "/ChartStudy-Hub/icon192.png",
   },
 };
 

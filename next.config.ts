@@ -2,10 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "export",
-  basePath: "/chartstudy-hub",
-  cacheComponents: false,      // 👈 1行目：ここを追加
+  basePath: "/ChartStudy-Hub",
+  cacheComponents: false,
   partialPrefetching: false,
-  assetPrefix: "/chartstudy-hub/",
+  assetPrefix: "/ChartStudy-Hub/",
   images: {
     unoptimized: true,
   },
