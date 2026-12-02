@@ -1,0 +1,351 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import { Search, Plus, Disc3 } from "lucide-react";
+import { Song, GameType, Difficulty, ClearStatus, GAME_LABELS } from "@/types/song";
+import { loadSongs, saveSongs } from "@/lib/storage";
+import SongCard from "@/components/SongCard";
+import SongDetail from "@/components/SongDetail";
+import AddSongModal from "@/components/AddSongModal";
+import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+
+
+const STATUS_CYCLE: ClearStatus[] = ["NONE", "CL", "FC", "AP"];
+
+export default function HomePage() {
+  const [songs, setSongs] = useState<Song[]>([]);
+  const [activeGame, setActiveGame] = useState<GameType>("pjsk");
+  const [selectedSongId, setSelectedSongId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+
+  const [bootPhase, setBootPhase] = useState<"loading" | "logo" | "moving" | "done">("loading");
+  const [bootProgress, setBootProgress] = useState(0);
+  const [bootTotal, setBootTotal] = useState(0);
+
+  useEffect(() => {
+    let count = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        const val = localStorage.getItem(k);
+        if (val && val.startsWith("[")) {
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) {
+            count = parsed.length;
+            break;
+          }
+        }
+      }
+    } catch {}
+
+    setBootTotal(count);
+    const duration = Math.min(1800, Math.max(400, 350 + count * 12));
+    const startTime = performance.now();
+
+    let rafId = 0;
+    let moveTimer: number;
+    let doneTimer: number;
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const ratio = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - ratio, 3);
+      setBootProgress(Math.round(eased * 100));
+
+      if (ratio < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        // 1. ゲージ完了 → 中央にタイトルをフェード表示
+        setBootPhase("logo");
+
+        // 2. 0.65秒後に上のヘッダー位置へ移動開始（ぼかしはまだ維持！）
+        moveTimer = window.setTimeout(() => {
+          setBootPhase("moving");
+
+          // 3. 移動（0.65秒）完了 ＋ ワンテンポ（0.25秒）＝ 0.9秒後にぼかし解除！
+          doneTimer = window.setTimeout(() => {
+            setBootPhase("done");
+          }, 700);
+        }, 800);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(moveTimer);
+      clearTimeout(doneTimer);
+    };
+  }, []);
+
+
+
+
+
+  useEffect(() => {
+    setSongs(loadSongs());
+  }, []);
+
+  const updateAndSave = (nextSongs: Song[]) => {
+    setSongs(nextSongs);
+    saveSongs(nextSongs);
+  };
+
+  // 二重バッジタップでステータスをループ切替 (NONE → CL → FC → AP → NONE)
+  const handleStatusToggle = (songId: string, diff: Difficulty) => {
+    const nextSongs = songs.map((song) => {
+      if (song.id !== songId) return song;
+      const targetChart = song.charts[diff];
+      if (!targetChart) return song;
+
+      const currentIdx = STATUS_CYCLE.indexOf(targetChart.status);
+      const nextStatus = STATUS_CYCLE.at((currentIdx + 1) % STATUS_CYCLE.length)!;
+      const nextChart = Object.assign({}, targetChart, { status: nextStatus });
+      const nextCharts = Object.assign({}, song.charts, { [diff]: nextChart });
+
+      return Object.assign({}, song, {
+        charts: nextCharts,
+        updatedAt: Date.now(),
+      });
+    });
+    updateAndSave(nextSongs);
+  };
+
+  // 詳細画面での曲データ更新
+  const handleSongUpdate = (updatedSong: Song) => {
+    const nextSongs = songs.map((s) => (s.id === updatedSong.id ? updatedSong : s));
+    updateAndSave(nextSongs);
+  };
+
+  // 選択中ゲームの曲リスト
+  const gameSongs = useMemo(
+    () => songs.filter((s) => s.game === activeGame),
+    [songs, activeGame]
+  );
+
+  // 現存する全タグを自動抽出
+  const availableTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    gameSongs.forEach((s) => s.tags.forEach((t) => tagSet.add(t)));
+    return Array.from(tagSet);
+  }, [gameSongs]);
+
+  // 検索ワード ＆ タグ絞り込み
+  const filteredSongs = useMemo(() => {
+    return gameSongs.filter((song) => {
+      const matchesQuery = song.title
+        .toLowerCase()
+        .includes(searchQuery.trim().toLowerCase());
+      const matchesTags = selectedTags.every((t) => song.tags.includes(t));
+      return matchesQuery && matchesTags;
+    });
+  }, [gameSongs, searchQuery, selectedTags]);
+
+  const toggleTagFilter = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : prev.concat(tag)
+    );
+  };
+
+  const selectedSong = useMemo(
+    () => songs.find((s) => s.id === selectedSongId) || null,
+    [songs, selectedSongId]
+  );
+
+  return (
+      <LayoutGroup>
+        <div>
+          {/* 背景ぼかしオーバーレイ（doneになるまでぼかしを維持） */}
+          <AnimatePresence>
+            {bootPhase !== "done" && (
+              <motion.div
+                key="boot-splash"
+                initial={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+                className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/60 px-6 backdrop-blur-md"
+              >
+                {bootPhase === "loading" && (
+                  <motion.div
+                    key="boot-gauge"
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.2 }}
+                    className="w-full max-w-xs rounded-2xl border border-slate-800/80 bg-slate-900/80 p-5 text-center shadow-2xl backdrop-blur-lg"
+                  >
+                    <p className="font-mono text-xs font-bold tracking-wider text-cyan-300">
+                      {bootTotal}曲の譜面を読み込み中... {bootProgress}%
+                    </p>
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-950 ring-1 ring-slate-800">
+                      <div
+                        className="h-full bg-gradient-to-r from-cyan-500 to-sky-400 transition-all duration-75"
+                        style={{ width: `${bootProgress}%` }}
+                      />
+                    </div>
+                  </motion.div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+  
+          {/* 中央ロゴ（logoフェーズ中のみ画面中央に表示、movingでヘッダーへ飛ぶ） */}
+          {bootPhase === "logo" && (
+            <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center">
+            <motion.div
+              layoutId="app-logo"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+              className="flex items-center gap-2.5 drop-shadow-[0_0_20px_rgba(34,211,238,0.4)]"
+            >
+              <Disc3 className="h-9 w-9 text-cyan-400" />
+              <h1 className="text-3xl font-black tracking-tight text-white">
+                ChartStudy<span className="text-cyan-400">-hub</span>
+              </h1>
+            </motion.div>
+          </div>
+          )}
+          </div>
+  
+          {/* ヘッダー */}
+          <header className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+            {bootPhase === "moving" || bootPhase === "done" ? (
+              <motion.div
+                layoutId="app-logo"
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="relative z-[60] flex items-center gap-2"
+              >
+                <Disc3 className="h-6 w-6 text-cyan-400" />
+                <h1 className="text-lg font-black tracking-tight text-white">
+                  ChartStudy<span className="text-cyan-400">-hub</span>
+                </h1>
+              </motion.div>
+            ) : (
+              <div className="h-7 w-44" />
+            )}
+            </div>
+  
+
+
+        {/* ゲーム切り替えタブ (pjsk / hldm) */}
+        <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+          {(["pjsk", "hldm"] as GameType[]).map((game) => (
+            <button
+              key={game}
+              type="button"
+              onClick={() => {
+                setActiveGame(game);
+                setSelectedSongId(null);
+                setSelectedTags([]);
+              }}
+              className={`rounded-lg px-3 py-1 text-xs font-extrabold uppercase transition ${
+                activeGame === game
+                  ? "bg-cyan-500 text-slate-950 shadow"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {GAME_LABELS[game]}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <AnimatePresence mode="wait">
+        {selectedSong ? (
+          <SongDetail
+            key="detail"
+            song={selectedSong}
+            onBack={() => setSelectedSongId(null)}
+            onUpdate={handleSongUpdate}
+            onDelete={(id) => {
+              updateAndSave(songs.filter((s) => s.id !== id));
+              setSelectedSongId(null);
+            }}
+            onStatusToggle={handleStatusToggle}
+          />
+        ) : (
+          <div key="list" className="space-y-3">
+            {/* 検索バー ＆ 曲追加ボタン（次はここにモーダルを繋ぐ！） */}
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="曲名で検索..."
+                  className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsAddOpen(true)}
+                className="inline-flex items-center gap-1 rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-sm active:scale-95"
+              >
+                <Plus className="h-4 w-4" />
+                曲追加
+              </button>
+            </div>
+
+            {/* 現存タグ自動絞り込みチップ */}
+            {availableTags.length > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {availableTags.map((tag) => {
+                  const active = selectedTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTagFilter(tag)}
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? "bg-cyan-500 text-slate-950"
+                          : "bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700"
+                      }`}
+                    >
+                      #{tag}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* 曲カード一覧 */}
+            <div className="space-y-2.5">
+              {filteredSongs.length > 0 ? (
+                filteredSongs.map((song) => (
+                  <SongCard
+                    key={song.id}
+                    song={song}
+                    onCardClick={(s) => setSelectedSongId(s.id)}
+                    onStatusToggle={handleStatusToggle}
+                  />
+                ))
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-800 py-12 text-center text-sm text-slate-500">
+                  まだ曲データがありません。「+ 曲追加」から追加しよう！
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        <AnimatePresence>
+        {isAddOpen && (
+          <AddSongModal
+            key="add-song-modal"
+            activeGame={activeGame}
+            existingTags={availableTags}
+            onClose={() => setIsAddOpen(false)}
+            onAdd={(newSong) => updateAndSave([newSong].concat(songs))}
+          />
+        )}
+      </AnimatePresence>
+
+      </AnimatePresence>
+    </LayoutGroup>
+  );
+}
