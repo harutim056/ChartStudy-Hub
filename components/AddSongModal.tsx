@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, Sparkles, Loader2 } from "lucide-react";
+import React, { useState, useRef } from "react";
+import { X, Sparkles, Loader2, ExternalLink } from "lucide-react";
 import { Song, GameType, Difficulty, ChartInfo, GAME_LABELS } from "@/types/song";
 import { motion } from "framer-motion";
 
@@ -34,6 +34,45 @@ export default function AddSongModal({
   const [maxCombos, setMaxCombos] = useState<Partial<Record<Difficulty, string>>>({});
   const [tagsInput, setTagsInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+    // 6つの難易度入力欄への参照（ref）を保持する配列
+    const levelInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+    // 難易度レベル入力（最大2桁に制限し、2桁埋まったら次の難易度欄へ自動フォーカス）
+      // 難易度ごとに最大桁数を決める（EASYだけは1桁、それ以外は2桁）
+  const handleLevelChange = (index: number, diff: Difficulty, rawValue: string) => {
+    const maxDigits = diff === "E" ? 1 : 2;
+    const digits = rawValue.replace(/[^0-9]/g, "").slice(0, maxDigits);
+
+    setLevels((prev) => ({
+      ...prev,
+      [diff]: digits,
+    }));
+
+    // 最大桁数に達したら次の枠へ自動フォーカス
+    if (digits.length === maxDigits) {
+      const nextInput = levelInputRefs.current[index + 1];
+      if (nextInput) {
+        nextInput.focus();
+        nextInput.select();
+      }
+    }
+  };
+
+    const handleLevelKeyDown = (
+        index: number,
+        diff: Difficulty,
+        e: React.KeyboardEvent<HTMLInputElement>
+      ) => {
+        if (e.key === "Backspace" && !levels[diff] && index > 0) {
+          e.preventDefault(); // 前の枠の文字がいきなり消えるのを防ぐ（カーソル移動だけにする）
+          const prevInput = levelInputRefs.current[index - 1];
+          if (prevInput) {
+            prevInput.focus();
+          }
+        }
+      };
+    
 
   const handleToggleExistingTag = (tag: string) => {
     const current = tagsInput
@@ -176,8 +215,21 @@ export default function AddSongModal({
             <label className="mb-1 block text-xs font-bold text-slate-400">
               難易度レベル（存在する難易度のみ入力）
             </label>
+            {title.trim() && (
+                <a
+                  href={`https://google.com/search?q=${encodeURIComponent(
+                    `${activeGame === "pjsk" ? "プロセカ" : "ホロドリ"} ${title.trim()} 難易度 レベル`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-[11px] font-bold text-cyan-400 hover:text-cyan-300"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Googleでレベル検索
+                </a>
+              )}
             <div className="grid grid-cols-6 gap-1.5">
-              {DIFF_ORDER.map((diff) => (
+              {DIFF_ORDER.map((diff, index) => (
                 <div
                   key={diff}
                   className="flex flex-col items-center rounded-lg border border-slate-800 bg-slate-950 p-1.5"
@@ -186,16 +238,17 @@ export default function AddSongModal({
                     {diff}
                   </span>
                   <input
-                    type="number"
+                    ref={(el) => {
+                        levelInputRefs.current[index] = el;
+                    }}
+                    type="text"
                     inputMode="numeric"
-                    min={1}
-                    max={50}
+                    maxLength={diff === "E"? 1 : 2}
                     placeholder="-"
                     value={levels[diff] ?? ""}
+                    onKeyDown={(e) => handleLevelKeyDown(index, diff, e)}
                     onChange={(e) =>
-                      setLevels(
-                        Object.assign({}, levels, { [diff]: e.target.value })
-                      )
+                        handleLevelChange(index, diff, e.target.value)
                     }
                     className="mt-0.5 w-full bg-transparent text-center font-mono text-xs font-bold text-white outline-none"
                   />

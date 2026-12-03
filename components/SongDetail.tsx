@@ -12,6 +12,7 @@ import {
   Square,
   Plus,
   X,
+    Sparkles, Loader2
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Song, Difficulty, ChartInfo } from "@/types/song";
@@ -27,8 +28,6 @@ interface SongDetailProps {
 
 const DIFF_ORDER: Difficulty[] = ["E", "N", "H", "Ex", "Ma", "Ap"];
 
-
-// YouTube URLまたは11文字IDから動画IDと開始秒数を自動抽出する関数
 function parseYouTubeInput(input: string): { id: string | null; sec: number | null } {
   const trimmed = input.trim();
   
@@ -502,21 +501,11 @@ export default function SongDetail({
             ) : (
               <>
                 <p className="font-semibold text-slate-300">
-                  {selectedDiff} の動画が見つかりませんでした
+                  {selectedDiff === "E" || selectedDiff === "N" ? `${selectedDiff} は譜面確認に非対応です` : `${selectedDiff}の動画が見つかりませんでした`} 
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  下の「YouTube動画を変更」欄からURLを貼って手動設定できます
+                  {selectedDiff === "E" || selectedDiff === "N" ? "" : "下の「YouTube動画を変更」欄からURLを貼って手動設定できます"}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    searchedKeys.delete(`${song.id}-${selectedDiff}`);
-                    updateActiveChart({ youtubeId: null });
-                  }}
-                  className="mt-2 rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-slate-700"
-                >
-                  もう一度自動検索する
-                </button>
               </>
             )}
           </div>

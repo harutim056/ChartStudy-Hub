@@ -27,6 +27,21 @@ export default function HomePage() {
 
   const [isBackupOpen, setIsBackupOpen] = useState(false);
 
+  // 並べ替えの選択肢
+type SortOption = "updated" | "levelDesc" | "levelAsc" | "title" | "bpmDesc";
+const [sortBy, setSortBy] = useState<SortOption>("updated");
+
+// 曲の最高レベルを取得するヘルパー
+const getMaxLevel = (song: Song) => {
+  const levels = Object.values(song.charts)
+    .map((c) => c?.level ?? 0)
+    .filter((lv) => lv > 0);
+  return levels.length > 0 ? Math.max(...levels) : 0;
+};
+
+// 絞り込み（filter）したあとの配列を .sort() で並べ替え
+
+
   useEffect(() => {
     const val = localStorage.getItem(STORAGE_KEY) || "[]";
     const count = JSON.parse(val).length;
@@ -144,6 +159,15 @@ export default function HomePage() {
       return matchesQuery && matchesTags;
     });
   }, [gameSongs, searchQuery, selectedTags]);
+
+  const sortedSongs = [...filteredSongs].sort((a, b) => {
+    if (sortBy === "levelDesc") return getMaxLevel(b) - getMaxLevel(a);
+    if (sortBy === "levelAsc") return getMaxLevel(a) - getMaxLevel(b);
+    if (sortBy === "title") return a.title.localeCompare(b.title, "ja");
+    if (sortBy === "bpmDesc") return (b.bpm ?? 0) - (a.bpm ?? 0);
+    return (a.updatedAt ?? 0) - (b.updatedAt ?? 0); // デフォルト：更新新しい順
+  });
+  
 
   const toggleTagFilter = (tag: string) => {
     setSelectedTags((prev) =>
@@ -292,6 +316,17 @@ export default function HomePage() {
                   className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-cyan-500"
                 />
               </div>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-cyan-500"
+              >
+                <option value="updated">追加順</option>
+                <option value="levelDesc">レベルが高い順</option>
+                <option value="levelAsc">レベルが低い順</option>
+                <option value="title">曲名順</option>
+                <option value="bpmDesc">BPMが速い順</option>
+              </select>
 
               <button
                 type="button"
@@ -328,8 +363,8 @@ export default function HomePage() {
 
             {/* 曲カード一覧 */}
             <div className="space-y-2.5">
-              {filteredSongs.length > 0 ? (
-                filteredSongs.map((song) => (
+              {sortedSongs.length > 0 ? (
+                sortedSongs.map((song) => (
                   <SongCard
                     key={song.id}
                     song={song}
