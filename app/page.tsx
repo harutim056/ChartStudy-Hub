@@ -55,7 +55,7 @@ const [maintMessage, setMaintMessage] = useState<string | null>(null);
 useEffect(() => {
   let initialVersion: string | null = null;
   const gasURL =
-    "https://google.com";
+    "https://script.google.com/macros/s/AKfycbw0UTnlQGZB9SXmIYQyMv2WX00SeBsiQGPiPUZNKruy8JaGyy55IxpEfWd59lxFWX3RsQ/exec?type=updates";
 
   const checkUpdate = async () => {
     try {
