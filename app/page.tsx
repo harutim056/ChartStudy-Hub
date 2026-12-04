@@ -237,7 +237,7 @@ const getMaxLevel = (song: Song) => {
           </div>
   
           {/* ヘッダー */}
-          <header className="mt-3 mb-3 flex items-center justify-between shrink-0">
+          <header className="mt-4 mb-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
             {bootPhase === "moving" || bootPhase === "done" ? (
               <motion.div
