@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
-import { Search, Plus, Disc3, Settings } from "lucide-react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { Search, Plus, Disc3, Settings, ArrowUp } from "lucide-react";
 import { Song, GameType, Difficulty, ClearStatus, GAME_LABELS } from "@/types/song";
 import { loadSongs, saveSongs, STORAGE_KEY } from "@/lib/storage";
 import SongCard from "@/components/SongCard";
@@ -28,11 +28,23 @@ export default function HomePage() {
 
   const [isBackupOpen, setIsBackupOpen] = useState(false);
 
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
   // 並べ替えの選択肢
 type SortOption = "updated" | "levelDesc" | "levelAsc" | "title" | "bpmDesc";
 const [sortBy, setSortBy] = useState<SortOption>("updated");
 
-// 曲の最高レベルを取得するヘルパー
+const listScrollRef = useRef<HTMLDivElement | null>(null); // 一覧のスクロール枠の参照
+const savedScrollTopRef = useRef<number>(0); // 覚えたスクロール位置（px）
+
+useEffect(() => {
+  const savedSort = localStorage.getItem("chartstudy_sort") as SortOption | null;
+  if(savedSort){
+    setSortBy(savedSort);
+  }
+}, [])
+
+
 const getMaxLevel = (song: Song) => {
   const levels = Object.values(song.charts)
     .map((c) => c?.level ?? 0)
@@ -40,7 +52,13 @@ const getMaxLevel = (song: Song) => {
   return levels.length > 0 ? Math.max(...levels) : 0;
 };
 
-// 絞り込み（filter）したあとの配列を .sort() で並べ替え
+const scrollToTop = () => {
+  savedScrollTopRef.current = 0;
+  listScrollRef.current?.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  })
+}
 
 
   useEffect(() => {
@@ -97,9 +115,6 @@ const getMaxLevel = (song: Song) => {
       clearTimeout(doneTimer);
     };
   }, []);
-
-
-
 
 
   useEffect(() => {
@@ -180,6 +195,12 @@ const getMaxLevel = (song: Song) => {
     () => songs.find((s) => s.id === selectedSongId) || null,
     [songs, selectedSongId]
   );
+  useEffect(() => {
+    if (!selectedSong && listScrollRef.current) {
+      listScrollRef.current.scrollTop = savedScrollTopRef.current; // メモした位置へ復元！
+    }
+  }, [selectedSong]);
+  
 
   return (
       <LayoutGroup>
@@ -260,7 +281,7 @@ const getMaxLevel = (song: Song) => {
         {/* ゲーム切り替えタブ (pjsk / hldm) */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
-            {(["pjsk", "hldm"] as GameType[]).map((game) => (
+            {(["pjsk"] as GameType[]).map((game) => (
               <button
                 key={game}
                 type="button"
@@ -268,6 +289,7 @@ const getMaxLevel = (song: Song) => {
                   setActiveGame(game);
                   setSelectedSongId(null);
                   setSelectedTags([]);
+                  if(listScrollRef.current){listScrollRef.current.scrollTop = 0;}
                 }}
                 className={`rounded-lg px-3 py-1 text-xs font-extrabold transition ${
                   activeGame === game
@@ -321,7 +343,13 @@ const getMaxLevel = (song: Song) => {
               </div>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                onChange={(e) => {
+                  if(listScrollRef.current){
+                    listScrollRef.current.scrollTop = 0;
+                  }
+                  setSortBy(e.target.value as SortOption);
+                  localStorage.setItem("chartstudy_sort", e.target.value as SortOption);
+                }}
                 className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-white outline-none focus:border-cyan-500"
               >
                 <option value="updated">追加順</option>
@@ -365,13 +393,22 @@ const getMaxLevel = (song: Song) => {
             )}
 
             {/* 曲カード一覧 */}
-            <div className="flex-1 overflow-y-auto min-h-0 pb-5 space-y-2.5">
+            <div 
+              className="flex-1 overflow-y-auto min-h-0 pb-5 space-y-2.5"
+              ref={listScrollRef}
+              onScroll={(e) => {
+                setShowScrollTop(e.currentTarget.scrollTop > 250);
+              }}>
               {sortedSongs.length > 0 ? (
                 sortedSongs.map((song) => (
                   <SongCard
                     key={song.id}
                     song={song}
-                    onCardClick={(s) => setSelectedSongId(s.id)}
+                    onCardClick={(s) => {
+                      if(listScrollRef.current){
+                        savedScrollTopRef.current = listScrollRef.current.scrollTop;
+                      }
+                      setSelectedSongId(s.id);}}
                     onStatusToggle={handleStatusToggle}
                   />
                 ))
@@ -381,6 +418,22 @@ const getMaxLevel = (song: Song) => {
                 </div>
               )}
             </div>
+            <AnimatePresence>
+              {showScrollTop && (
+                <motion.button
+                  type="button"
+                  onClick={scrollToTop}
+                  aria-label="一番上へ戻る"
+                  initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.8, y: 10 }}
+                  transition={{ duration: 0.18 }}
+                  className="fixed bottom-9 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-cyan-500/40 bg-slate-900/90 text-cyan-400 shadow-lg shadow-black/50 backdrop-blur-md transition hover:bg-cyan-500 hover:text-slate-950 active:scale-90"
+                >
+                  <ArrowUp className="h-5 w-5" />
+                </motion.button>
+              )}
+            </AnimatePresence>
           </div>
         )}
         <AnimatePresence>

@@ -39,3 +39,11 @@ html,
 body {
   background-color: black !important;
 }
+
+*::-webkit-scrollbar {
+  display: none;
+}
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
