@@ -46,36 +46,60 @@ useEffect(() => {
   }
 }, []);
 
+const [updateInfo, setUpdateInfo] = useState<{
+  version: string;
+  notes: string[];
+} | null>(null);
+const [maintMessage, setMaintMessage] = useState<string | null>(null);
+
 useEffect(() => {
-  let initialVersion: number | null = null;
+  let initialVersion: string | null = null;
+  const gasURL =
+    "https://google.com";
 
   const checkUpdate = async () => {
     try {
-      // キャッシュを無視してサーバーの最新 version.json を取りに行く
-      const res = await fetch(`/ChartStudy-Hub/version.json?t=${Date.now()}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(gasURL);
       if (!res.ok) return;
       const data = await res.json();
-      if (!data?.v) return;
+
+      // 1. メンテナンス状態の反映（ONなら即ロック、OFFなら即解除）
+      if (data?.maintenance) {
+        setMaintMessage(data.maintMessage || "現在メンテナンス中です。");
+      } else {
+        setMaintMessage(null);
+      }
+
+      // 2. バージョン更新の検知
+      const latest = Array.isArray(data?.updates) ? data.updates[0] : null;
+      if (!latest?.version) return;
 
       if (initialVersion === null) {
-        initialVersion = data.v; // 開いた瞬間のバージョンを記憶
-      } else if (data.v !== initialVersion) {
-        setHasUpdate(true); // 新しくなっていたら中央モーダルを表示！
+        initialVersion = latest.version;
+      } else if (latest.version !== initialVersion) {
+        setUpdateInfo({
+          version: latest.version,
+          notes: Array.isArray(latest.notes) ? latest.notes : [],
+        });
+        window.clearInterval(timer);
       }
     } catch {}
   };
 
   checkUpdate();
+  const timer = window.setInterval(checkUpdate, 60 * 1000);
 
-  // PWAをバックグラウンドから再び開いた瞬間に自動チェック
   const onVisible = () => {
     if (document.visibilityState === "visible") checkUpdate();
   };
   document.addEventListener("visibilitychange", onVisible);
-  return () => document.removeEventListener("visibilitychange", onVisible);
+
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisible);
+  };
 }, []);
+
 
 
 const getMaxLevel = (song: Song) => {
@@ -495,8 +519,9 @@ const scrollToTop = () => {
         )}
       </AnimatePresence>
               {/* アップデート通知モーダル（画面中央） */}
-      <AnimatePresence>
-        {hasUpdate && (
+            {/* アップデート通知モーダル */}
+            <AnimatePresence>
+        {updateInfo && (
           <motion.div
             key="update-modal"
             initial={{ opacity: 0 }}
@@ -509,25 +534,33 @@ const scrollToTop = () => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="w-full max-w-xs rounded-2xl border border-cyan-500/40 bg-slate-900 p-5 text-center shadow-2xl"
+              className="w-full max-w-xs rounded-2xl border border-cyan-500/40 bg-slate-900 p-5 shadow-2xl"
             >
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-400">
-                <Sparkles className="h-6 w-6" />
+              <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-400">
+                <Sparkles className="h-5 w-5" />
               </div>
-
-              <h3 className="text-base font-extrabold text-white">
-                アップデートがあります
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                新しい機能や改善が公開されました。
-                <br />
-                最新の状態に更新しますか？
-              </p>
-
+              <div className="text-center">
+                <span className="inline-block rounded-full bg-cyan-500/20 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-cyan-300">
+                  v{updateInfo.version.replace(/^v/i, "")}
+                </span>
+                <h3 className="mt-1.5 text-base font-extrabold text-white">
+                  アップデートがあります
+                </h3>
+              </div>
+              {updateInfo.notes.length > 0 && (
+                <ul className="mt-3 space-y-1.5 rounded-xl border border-slate-800 bg-slate-950/80 p-3 text-left text-xs text-slate-300">
+                  {updateInfo.notes.map((note, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="mt-0.5 text-cyan-400">•</span>
+                      <span>{note}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="mt-4 flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setHasUpdate(false)}
+                  onClick={() => setUpdateInfo(null)}
                   className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-slate-700"
                 >
                   あとで
@@ -544,6 +577,19 @@ const scrollToTop = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* 緊急メンテナンス画面 */}
+      {maintMessage && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center backdrop-blur-md">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/10 text-2xl">
+            🛠️
+          </div>
+          <h2 className="text-lg font-black text-white">メンテナンス中</h2>
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-300">
+            {maintMessage}
+          </p>
+        </div>
+      )}
 
       </AnimatePresence>
       </main>
