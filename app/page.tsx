@@ -183,7 +183,7 @@ const getMaxLevel = (song: Song) => {
 
   return (
       <LayoutGroup>
-        <main className="flex h-dvh flex-col overflow-hidden">
+        <main className="flex h-full flex-col overflow-hidden">
         <div className="mt-6">
           {/* 背景ぼかしオーバーレイ（doneになるまでぼかしを維持） */}
           <AnimatePresence>

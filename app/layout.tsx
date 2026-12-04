@@ -28,10 +28,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja" translate="no" className="dark">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30">
-        <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-3 pt-4 sm:px-5">
-          <main className="flex-1">{children}</main>
-          <footer className="py-6 text-center text-xs text-slate-500">
+      <body className="h-dvh overflow-hidden bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30">
+        <div className="mx-auto flex h-full max-w-2xl flex-col px-3 pt-4 sm:px-5">
+          <main className="flex-1 min-h-0 overflow-hidden">{children}</main>
+          <footer className="shrink-0 py-2 text-center text-[11px] text-slate-500">
             © 2026 Hank Ace
           </footer>
         </div>
