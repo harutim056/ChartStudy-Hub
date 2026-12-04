@@ -306,7 +306,7 @@ const getMaxLevel = (song: Song) => {
           />
           </div>
         ) : (
-          <div key="list" className="space-y-3">
+          <div key="list" className="flex flex-1 flex-col min-h-0 overflow-hidden space-y-3">
             {/* 検索バー ＆ 曲追加ボタン（次はここにモーダルを繋ぐ！） */}
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -365,7 +365,7 @@ const getMaxLevel = (song: Song) => {
             )}
 
             {/* 曲カード一覧 */}
-            <div className="flex-1 overflow-y-auto space-y-2.5">
+            <div className="flex-1 overflow-y-auto min-h-0 pb-5 space-y-2.5">
               {sortedSongs.length > 0 ? (
                 sortedSongs.map((song) => (
                   <SongCard
