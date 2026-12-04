@@ -438,6 +438,7 @@ const scrollToTop = () => {
                 listScrollRef.current = el;
                 if (el && savedScrollTopRef.current > 0) {
                   el.scrollTop = savedScrollTopRef.current;
+                  savedScrollTopRef.current = 0;
                 }
               }}
               onScroll={(e) => {
