@@ -26,7 +26,7 @@ interface SongDetailProps {
   onStatusToggle: (songId: string, diff: Difficulty) => void;
 }
 
-const DIFF_ORDER: Difficulty[] = ["E", "N", "H", "Ex", "Ma", "Ap"];
+const DIFF_ORDER: Difficulty[] = ["H", "Ex", "Ma", "Ap"];
 
 function parseYouTubeInput(input: string): { id: string | null; sec: number | null } {
   const trimmed = input.trim();

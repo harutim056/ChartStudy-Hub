@@ -480,6 +480,7 @@ const scrollToTop = () => {
                   まだ曲データがありません。「+ 曲追加」から追加しよう！
                 </div>
               )}
+              
               <AnimatePresence>
               {showScrollTop && (
                 <motion.button
@@ -499,6 +500,7 @@ const scrollToTop = () => {
             </div>
           </div>
         )}
+        </AnimatePresence>
         <AnimatePresence>
         {isAddOpen && (
           <AddSongModal
@@ -590,8 +592,6 @@ const scrollToTop = () => {
           </p>
         </div>
       )}
-
-      </AnimatePresence>
       </main>
     </LayoutGroup>
   );

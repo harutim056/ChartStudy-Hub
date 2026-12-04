@@ -12,7 +12,7 @@ interface AddSongModalProps {
   onAdd: (newSong: Song) => void;
 }
 
-const DIFF_ORDER: Difficulty[] = ["E", "N", "H", "Ex", "Ma", "Ap"];
+const DIFF_ORDER: Difficulty[] = ["H", "Ex", "Ma", "Ap"];
 
 export default function AddSongModal({
   activeGame,
@@ -109,58 +109,66 @@ export default function AddSongModal({
       const res = await fetch(gasURL + params.toString());
       const meta = res.ok
         ? await res.json()
-        : { jacketUrl: null, trackViewUrl: null, youtubeId: null };
-
-      const charts: Partial<Record<Difficulty, ChartInfo>> = {};
-      DIFF_ORDER.forEach((diff) => {
-        const raw = levels[diff];
-        if (raw && raw.trim() !== "") {
-          const num = parseInt(raw, 10);
-          if (!Number.isNaN(num)) {
-            
+        : { jacketUrl: null, trackViewUrl: null, youtubeId: null, charts: {} };
+        
+        const charts: Partial<Record<Difficulty, ChartInfo>> = {};
+        const fetchedCharts = meta.charts || {};
+  
+        DIFF_ORDER.forEach((diff) => {
+          const info = fetchedCharts[diff];
+          // 動画IDかレベルのどちらかが存在する難易度だけ登録（APPEND未実装曲は自動でスキップ）
+          if (info && (info.id || info.level)) {
             charts[diff] = {
-              level: num,
+              level: typeof info.level === "number" ? info.level : 0,
               status: "NONE",
-              youtubeId: diff === highestDiff ? meta.youtubeId || null : null,
+              youtubeId: info.id || null,
               startSec: 0,
-              maxCombo: maxCombos[diff] ? Number(maxCombos[diff]) : undefined
             };
           }
+        });
+  
+        // 万が一キャッシュ一括取得が空で、単体youtubeIdだけ返ってきた場合の保険
+        if (Object.keys(charts).length === 0 && meta.youtubeId) {
+          charts.Ma = {
+            level: 0,
+            status: "NONE",
+            youtubeId: meta.youtubeId,
+            startSec: 0,
+          };
         }
-      });
-
-
-      const parsedTags = Array.from(
-        new Set(
-          tagsInput
-            .split(",")
-            .map((t) => t.trim().replace(/^#/, ""))
-            .filter(Boolean)
-        )
-      );
-
-      const parsedBpm = bpm.trim() === "" ? null : parseInt(bpm, 10);
-
-      const newSong: Song = {
-        id: "song-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9),
-        game: activeGame,
-        title: trimmedTitle,
-        artist: artist.trim() || meta.artistName || undefined,
-        bpm: parsedBpm && !Number.isNaN(parsedBpm) ? parsedBpm : null,
-        jacketUrl: meta.jacketUrl || null,
-        trackViewUrl: meta.trackViewUrl || null,
-        tags: parsedTags,
-        charts,
-        memo: "",
-        updatedAt: Date.now(),
-      };
-
-      onAdd(newSong);
-      onClose();
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  
+        const parsedTags = Array.from(
+          new Set(
+            tagsInput
+              .split(",")
+              .map((t) => t.trim().replace(/^#/, ""))
+              .filter(Boolean)
+          )
+        );
+  
+        const parsedBpm = bpm.trim() === "" ? null : parseInt(bpm, 10);
+  
+        const newSong: Song = {
+          id: "song-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9),
+          game: activeGame,
+          title: trimmedTitle,
+          artist: artist.trim() || meta.artistName || undefined,
+          bpm: parsedBpm && !Number.isNaN(parsedBpm) ? parsedBpm : null,
+          jacketUrl: meta.jacketUrl || null,
+          trackViewUrl: meta.trackViewUrl || null,
+          tags: parsedTags,
+          charts,
+          memo: "",
+          updatedAt: Date.now(),
+        };
+  
+        onAdd(newSong);
+        onClose();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+  
 
   return (
     <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
@@ -211,51 +219,6 @@ export default function AddSongModal({
             />
           </div>
           {/* 難易度レベル入力（ある難易度だけでOK） */}
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-400">
-              難易度レベル（存在する難易度のみ入力）
-            </label>
-            {title.trim() && (
-                <a
-                  href={`https://google.com/search?q=${encodeURIComponent(
-                    `${activeGame === "pjsk" ? "プロセカ" : "ホロドリ"} ${title.trim()} 難易度 レベル`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-[11px] font-bold text-cyan-400 hover:text-cyan-300"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Googleでレベル検索
-                </a>
-              )}
-            <div className="grid grid-cols-6 gap-1.5">
-              {DIFF_ORDER.map((diff, index) => (
-                <div
-                  key={diff}
-                  className="flex flex-col items-center rounded-lg border border-slate-800 bg-slate-950 p-1.5"
-                >
-                  <span className="text-[10px] font-extrabold text-slate-400">
-                    {diff}
-                  </span>
-                  <input
-                    ref={(el) => {
-                        levelInputRefs.current[index] = el;
-                    }}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={diff === "E"? 1 : 2}
-                    placeholder="-"
-                    value={levels[diff] ?? ""}
-                    onKeyDown={(e) => handleLevelKeyDown(index, diff, e)}
-                    onChange={(e) =>
-                        handleLevelChange(index, diff, e.target.value)
-                    }
-                    className="mt-0.5 w-full bg-transparent text-center font-mono text-xs font-bold text-white outline-none"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
 
           {/* BPM（任意・あとからでもOK） */}
           <div>

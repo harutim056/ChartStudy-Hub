@@ -11,7 +11,7 @@ interface SongCardProps {
   onStatusToggle?: (songId: string, diff: Difficulty) => void;
 }
 
-const DIFF_ORDER: Difficulty[] = ["E", "N", "H", "Ex", "Ma", "Ap"];
+const DIFF_ORDER: Difficulty[] = ["H", "Ex", "Ma", "Ap"];
 
 // 本家準拠の難易度カラー（外側の背景色）
 const DIFF_COLORS: Record<Difficulty, string> = {
