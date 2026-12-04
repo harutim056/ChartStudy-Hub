@@ -196,10 +196,16 @@ const scrollToTop = () => {
     [songs, selectedSongId]
   );
   useEffect(() => {
-    if (!selectedSong && listScrollRef.current) {
-      listScrollRef.current.scrollTop = savedScrollTopRef.current; // メモした位置へ復元！
-    }
-  }, [selectedSong]);
+      if (!selectedSong) {
+        // 画面に一覧のDOMが描画された直後にスクロール位置を復元する
+        const id = requestAnimationFrame(() => {
+          if (listScrollRef.current) {
+            listScrollRef.current.scrollTop = savedScrollTopRef.current;
+          }
+        });
+        return () => cancelAnimationFrame(id);
+      }
+    }, [selectedSong]);
   
 
   return (
