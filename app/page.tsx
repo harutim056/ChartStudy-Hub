@@ -397,7 +397,12 @@ const scrollToTop = () => {
               className="flex-1 overflow-y-auto min-h-0 pb-5 space-y-2.5"
               ref={listScrollRef}
               onScroll={(e) => {
-                setShowScrollTop(e.currentTarget.scrollTop > 250);
+                const top = e.currentTarget.scrollTop;
+                if (!showScrollTop && top > 200) {
+                  setShowScrollTop(true);
+                } else if (showScrollTop && top < 150) {
+                  setShowScrollTop(false);
+                }
               }}>
               {sortedSongs.length > 0 ? (
                 sortedSongs.map((song) => (
@@ -417,8 +422,7 @@ const scrollToTop = () => {
                   まだ曲データがありません。「+ 曲追加」から追加しよう！
                 </div>
               )}
-            </div>
-            <AnimatePresence>
+              <AnimatePresence>
               {showScrollTop && (
                 <motion.button
                   type="button"
@@ -434,6 +438,7 @@ const scrollToTop = () => {
                 </motion.button>
               )}
             </AnimatePresence>
+            </div>
           </div>
         )}
         <AnimatePresence>
