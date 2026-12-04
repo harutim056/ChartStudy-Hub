@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Plus, Disc3, Settings, ArrowUp } from "lucide-react";
+import { Search, Plus, Disc3, Settings, ArrowUp, Sparkles } from "lucide-react";
 import { Song, GameType, Difficulty, ClearStatus, GAME_LABELS } from "@/types/song";
 import { loadSongs, saveSongs, STORAGE_KEY } from "@/lib/storage";
 import SongCard from "@/components/SongCard";
@@ -30,6 +30,8 @@ export default function HomePage() {
 
   const [showScrollTop, setShowScrollTop] = useState(false);
 
+  const [hasUpdate, setHasUpdate] = useState(false);
+
   // 並べ替えの選択肢
 type SortOption = "updated" | "levelDesc" | "levelAsc" | "title" | "bpmDesc";
 const [sortBy, setSortBy] = useState<SortOption>("updated");
@@ -42,7 +44,38 @@ useEffect(() => {
   if(savedSort){
     setSortBy(savedSort);
   }
-}, [])
+}, []);
+
+useEffect(() => {
+  let initialVersion: number | null = null;
+
+  const checkUpdate = async () => {
+    try {
+      // キャッシュを無視してサーバーの最新 version.json を取りに行く
+      const res = await fetch(`/ChartStudy-Hub/version.json?t=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.v) return;
+
+      if (initialVersion === null) {
+        initialVersion = data.v; // 開いた瞬間のバージョンを記憶
+      } else if (data.v !== initialVersion) {
+        setHasUpdate(true); // 新しくなっていたら中央モーダルを表示！
+      }
+    } catch {}
+  };
+
+  checkUpdate();
+
+  // PWAをバックグラウンドから再び開いた瞬間に自動チェック
+  const onVisible = () => {
+    if (document.visibilityState === "visible") checkUpdate();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  return () => document.removeEventListener("visibilitychange", onVisible);
+}, []);
 
 
 const getMaxLevel = (song: Song) => {
@@ -196,16 +229,16 @@ const scrollToTop = () => {
     [songs, selectedSongId]
   );
   useEffect(() => {
-      if (!selectedSong) {
-        // 画面に一覧のDOMが描画された直後にスクロール位置を復元する
-        const id = requestAnimationFrame(() => {
-          if (listScrollRef.current) {
-            listScrollRef.current.scrollTop = savedScrollTopRef.current;
-          }
-        });
-        return () => cancelAnimationFrame(id);
-      }
-    }, [selectedSong]);
+    if (!selectedSong) {
+      // 画面に一覧のDOMが描画された直後にスクロール位置を復元する
+      const id = requestAnimationFrame(() => {
+        if (listScrollRef.current) {
+          listScrollRef.current.scrollTop = savedScrollTopRef.current;
+        }
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [selectedSong]);
   
 
   return (
@@ -401,7 +434,12 @@ const scrollToTop = () => {
             {/* 曲カード一覧 */}
             <div 
               className="flex-1 overflow-y-auto min-h-0 pb-5 space-y-2.5"
-              ref={listScrollRef}
+              ref={(el) => {
+                listScrollRef.current = el;
+                if (el && savedScrollTopRef.current > 0) {
+                  el.scrollTop = savedScrollTopRef.current;
+                }
+              }}
               onScroll={(e) => {
                 const top = e.currentTarget.scrollTop;
                 if (!showScrollTop && top > 200) {
@@ -464,6 +502,56 @@ const scrollToTop = () => {
             onClose={() => setIsBackupOpen(false)}
             onRestore={(restored) => updateAndSave(restored)}
           />
+        )}
+      </AnimatePresence>
+              {/* アップデート通知モーダル（画面中央） */}
+      <AnimatePresence>
+        {hasUpdate && (
+          <motion.div
+            key="update-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="w-full max-w-xs rounded-2xl border border-cyan-500/40 bg-slate-900 p-5 text-center shadow-2xl"
+            >
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-400">
+                <Sparkles className="h-6 w-6" />
+              </div>
+
+              <h3 className="text-base font-extrabold text-white">
+                アップデートがあります
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                新しい機能や改善が公開されました。
+                <br />
+                最新の状態に更新しますか？
+              </p>
+
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHasUpdate(false)}
+                  className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-slate-700"
+                >
+                  あとで
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="flex-1 rounded-xl bg-cyan-500 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg transition hover:bg-cyan-400 active:scale-95"
+                >
+                  今すぐ更新
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 
