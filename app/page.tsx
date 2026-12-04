@@ -9,6 +9,7 @@ import SongDetail from "@/components/SongDetail";
 import AddSongModal from "@/components/AddSongModal";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import BackupModal from "@/components/BackupModal";
+import { div } from "framer-motion/client";
 
 
 const STATUS_CYCLE: ClearStatus[] = ["NONE", "CL", "FC", "AP"];
@@ -182,6 +183,7 @@ const getMaxLevel = (song: Song) => {
 
   return (
       <LayoutGroup>
+        <main className="flex h-dvh flex-col overflow-hidden">
         <div className="mt-6">
           {/* 背景ぼかしオーバーレイ（doneになるまでぼかしを維持） */}
           <AnimatePresence>
@@ -235,7 +237,7 @@ const getMaxLevel = (song: Song) => {
           </div>
   
           {/* ヘッダー */}
-          <header className="mt-6 mb-4 flex items-center justify-between">
+          <header className="mt-6 mb-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
             {bootPhase === "moving" || bootPhase === "done" ? (
               <motion.div
@@ -256,7 +258,7 @@ const getMaxLevel = (song: Song) => {
 
 
         {/* ゲーム切り替えタブ (pjsk / hldm) */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="flex rounded-xl bg-slate-900 p-1 border border-slate-800">
             {(["pjsk", "hldm"] as GameType[]).map((game) => (
               <button
@@ -291,8 +293,8 @@ const getMaxLevel = (song: Song) => {
 
       <AnimatePresence mode="wait">
         {selectedSong ? (
+          <div key="detail" className="flex-1 overflow-y-auto">
           <SongDetail
-            key="detail"
             song={selectedSong}
             onBack={() => setSelectedSongId(null)}
             onUpdate={handleSongUpdate}
@@ -302,6 +304,7 @@ const getMaxLevel = (song: Song) => {
             }}
             onStatusToggle={handleStatusToggle}
           />
+          </div>
         ) : (
           <div key="list" className="space-y-3">
             {/* 検索バー ＆ 曲追加ボタン（次はここにモーダルを繋ぐ！） */}
@@ -362,7 +365,7 @@ const getMaxLevel = (song: Song) => {
             )}
 
             {/* 曲カード一覧 */}
-            <div className="space-y-2.5">
+            <div className="flex-1 overflow-y-auto space-y-2.5">
               {sortedSongs.length > 0 ? (
                 sortedSongs.map((song) => (
                   <SongCard
@@ -401,6 +404,7 @@ const getMaxLevel = (song: Song) => {
       </AnimatePresence>
 
       </AnimatePresence>
+      </main>
     </LayoutGroup>
   );
 }
