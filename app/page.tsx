@@ -184,7 +184,7 @@ const getMaxLevel = (song: Song) => {
   return (
       <LayoutGroup>
         <main className="flex h-full flex-col overflow-hidden">
-        <div className="mt-2">
+        <div>
           {/* 背景ぼかしオーバーレイ（doneになるまでぼかしを維持） */}
           <AnimatePresence>
             {bootPhase !== "done" && (
@@ -237,7 +237,7 @@ const getMaxLevel = (song: Song) => {
           </div>
   
           {/* ヘッダー */}
-          <header className="mt-6 mb-4 flex items-center justify-between shrink-0">
+          <header className="mt-1 mb-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
             {bootPhase === "moving" || bootPhase === "done" ? (
               <motion.div
